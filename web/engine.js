@@ -296,7 +296,7 @@ class Engine {
 /* ---------- zoeken in de aanbiedingen ---------- */
 /* grondvorm: banaan en bananen, appel en appels, koek en koekjes zijn hetzelfde woord */
 const IRREGULAR = dict({eieren:'ei', eitjes:'ei', uien:'ui', uitje:'ui', uitjes:'ui', kazen:'kaas', kaasje:'kaas',
-  citroen:'citroen', citroenen:'citroen', citroentje:'citroen'});   /* citroen is geen citro + en */
+  citroen:'citroen', citroenen:'citroen', citroentje:'citroen', bloemen:'bloemen'});   /* citroen is geen citro + en */
 function stemNL(w){
   if (IRREGULAR[w]) return IRREGULAR[w];
   let s = w;
@@ -322,7 +322,7 @@ function wordForms(w){
   return [...out].filter(f => stemNL(f) === st);
 }
 /* woorden die zeggen dat het iets anders is dan het losse product: bananensap, appeltaart, drink met banaan */
-const OTHERTYPE = ['drink','drank','sap','nectar','smoothie','limonade','siroop','stroop','yoghurt','kwark','skyr','vla','pudding','toetje','dessert','ijs','roomijs','cake','koek','koekje','wafel','taart','gebak','reep','snoep','chips','chocolade','jam','moes','saus','soep','thee','ijsthee','shampoo','zeep','crème','creme','douche','mix','poeder','knijpfruit','fruit','hapje','ontbijtje','maaltijd','boost','split','aioli','hoemoes','boter','brood','pasta','gnocchi','chutney','azijn','bier','cider','wijn','likeur','geur','schijfjes','wrap','pizza','popcorn','dip','salade','hummus','jus','biscuit','middel','afwas','mnd','maanden','baby','kroket','tablet','dubbelfrisss','olvarit','ella','bonbebe','tuc','mcvitie','sandwich','soup','ravioli','tortellini','soes','soesjes','stamppot','bolognese','spritsen','burger','quiche','wraps','ketchup','haribo','macaroni','lasagne','penne','nasi','bami','ovenschotel','risotto','curry','nuggets','tapenade','pesto','sardines','sardientjes','tonijn','makreel','ansjovis','zuurkool','ijskoffie','radlerwijn','bananenbrood','suikerbrood','krentenbrood','worstenbroodje','worstenbroodjes','roomkaas','smeerkaas','gezeefde','gepelde','frito','reiniger','vaatwas','spread','rings','gehaktbal','gehaktballen','maaza','taksi','snack','chevre','mineraalwater','radler','pepermunt','mosterd','gourmet','kattenvoer','hondenvoer','snijworst','drop','crystal','milk','milkshake','taartje','taartjes','carree','carrees','stroopwafel','stroopwafels','kletsmajoor','kletsmajoors','romeo','specpop','olijven','bakbanaan','bakbananen','krakeling','krakelingen','chocomel','fristi','gezeefd','gratin','loempia','croissant','tijgernootjes','sauce','tonic','pate','mousse','kauwstrips'];
+const OTHERTYPE = ['drink','drank','sap','nectar','smoothie','limonade','siroop','stroop','yoghurt','kwark','skyr','vla','pudding','toetje','dessert','ijs','roomijs','cake','koek','koekje','wafel','taart','gebak','reep','snoep','chips','chocolade','jam','moes','saus','soep','thee','ijsthee','shampoo','zeep','crème','creme','douche','mix','poeder','knijpfruit','fruit','hapje','ontbijtje','maaltijd','boost','split','aioli','hoemoes','boter','brood','pasta','gnocchi','chutney','azijn','bier','cider','wijn','likeur','geur','schijfjes','wrap','pizza','popcorn','dip','salade','hummus','jus','biscuit','middel','afwas','mnd','maanden','baby','kroket','tablet','dubbelfrisss','olvarit','ella','bonbebe','tuc','mcvitie','sandwich','soup','ravioli','tortellini','soes','soesjes','stamppot','bolognese','spritsen','burger','quiche','wraps','ketchup','haribo','macaroni','lasagne','penne','nasi','bami','ovenschotel','risotto','curry','nuggets','tapenade','pesto','sardines','sardientjes','tonijn','makreel','ansjovis','zuurkool','ijskoffie','radlerwijn','bananenbrood','suikerbrood','krentenbrood','worstenbroodje','worstenbroodjes','roomkaas','smeerkaas','gezeefde','gepelde','frito','reiniger','vaatwas','spread','rings','gehaktbal','gehaktballen','maaza','taksi','snack','chevre','mineraalwater','radler','pepermunt','mosterd','gourmet','sauzen','dressing','biscuits','meergranenbiscuits','compote','praline','kattenvoer','hondenvoer','snijworst','drop','crystal','milk','milkshake','taartje','taartjes','carree','carrees','stroopwafel','stroopwafels','kletsmajoor','kletsmajoors','romeo','specpop','olijven','bakbanaan','bakbananen','krakeling','krakelingen','chocomel','fristi','gezeefd','gratin','loempia','croissant','tijgernootjes','sauce','tonic','pate','mousse','kauwstrips'];
 const OTHERSTEM = OTHERTYPE.map(o => [o, stemNL(o)]);
 const OTHERWORD = new Map(), OTHERWHOLE = new Set(OTHERTYPE);
 /* staat dit woord (of het einde ervan) in OTHERTYPE? Eén keer per woord uitgerekend */
@@ -360,7 +360,7 @@ function shortStart(n, w){
   }
   return false;
 }
-const SEARCHALIAS = dict({'wc papier':'toiletpapier','wcpapier':'toiletpapier','closetpapier':'toiletpapier','wcrol':'toiletpapier','pleepapier':'toiletpapier','piepers':'aardappelen'});
+const SEARCHALIAS = dict({'wc papier':'toiletpapier','wcpapier':'toiletpapier','closetpapier':'toiletpapier','wcrol':'toiletpapier','pleepapier':'toiletpapier','piepers':'aardappelen','wc rol':'toiletpapier','wc rollen':'toiletpapier','toiletrollen':'toiletpapier','verse jus':'sinaasappelsap','jus orange':'sinaasappelsap','yogurt':'yoghurt','joghurt':'yoghurt'});
 /* de afdeling van veelgezochte producten; bij andere woorden telt de app zelf waar ze het meest staan */
 const HOMECAT = Object.create(null);
 [['groente-fruit','banaan appel peer sinaasappel mandarijn druif citroen tomaat paprika komkommer sla ui wortel aardappel broccoli bloemkool champignon spinazie knoflook prei courgette avocado'],
@@ -388,14 +388,22 @@ function nameParts(name){
 
 /* woorden die niets aan het product veranderen: losse, biologische of netverpakte aardappelen zijn gewoon aardappelen */
 const NEUTRALWORD = new Set(('los losse bio biologisch biologische vers verse net netje stuks voordeel voordeelverpakking voordeelpak grootverpakking klasse hollandse nederlandse ' +
-  'heel hele half halve regulier regular classic original naturel ah albert heijn jumbo plus aldi lidl dirk hoogvliet spar dekamarkt vomar gwoon huismerk beste goede aarde terra').split(' '));
+  'roosjes geel groot grote klein kleine middelgroot xl xxl xxxl verpakt onverpakt kleinverpak stronk kilo heel hele half halve regulier regular classic original naturel ah albert heijn jumbo plus aldi lidl dirk hoogvliet spar dekamarkt vomar gwoon huismerk beste goede aarde terra').split(' '));
 /* bewerkt of onderdeel van iets anders: hoort bij "vergelijkbare producten", onder het product zelf */
 const PROCESSED = new Set(('friet frietjes frieten frites patat blokjes partjes wedges puree rosti schijfjes plakjes reepjes gesneden geraspt gegrild gegrilde geroosterd geroosterde ' +
   'gerookt gerookte gebraden gebakken gekookt gekookte gekruid gekruide gemarineerd gemarineerde gepaneerd gefrituurd gedroogd gedroogde ingelegd oven ovenschotel airfryer roerbak ' +
   'roerbakmix wok wokmix groente groenten groentemix maaltijdpakket verspakket pakket verrijkt plantaardig plantaardige vegan vegetarisch vegetarische flinterdun beleg spray strips ' +
-  'smaakfavoriet pittige kruiden kruidenmix vulling gevuld gevulde burgers nuggets snacks cups glas glazen hapjes gekarameliseerd gekarameliseerde rolletjes schotel salade spread').split(' '));
+  'smaakfavoriet pittige kruiden kruidenmix vulling gevuld gevulde burgers nuggets snacks cups glas glazen hapjes gekarameliseerd gekarameliseerde rolletjes schotel salade spread ovensch ragout bladerdeeg deeg bodem pizzabodem tengel tengels kaastengel pastasaus pastasauzen tortellini tortelini ravioli pita ijzer gedemineraliseerd rollade quiche taart souffle kroket kroketten').split(' '));
 /* een ander soort dat dezelfde naam draagt: een zoete aardappel is geen aardappel */
 const OTHERKIND = dict({aardappel: 'zoet zoete', aardappelen: 'zoet zoete', aardappels: 'zoet zoete'});
+/* kenmerken waaraan je de soort product herkent: elk woord, het laatste woord (vaak het product zelf) en het einde van lange
+   woorden (groenteburger -> burger). Dezelfde functie voor het leren (kit/leer_soorten.js) en het gebruiken */
+function kindFeatures(name){
+  const {words, stems} = nameParts(name), out = new Set(); let last = -1;
+  words.forEach((w, i) => { if (w.length < 2 || /\d/.test(w) || UNITWORDS.has(w) || STOP.has(w)) return; out.add(stems[i]); last = i; if (w.length >= 8){ out.add('~' + stems[i].slice(-5)); } });
+  if (last >= 0) out.add('>' + stems[last]);
+  return [...out];
+}
 /* hoe goed past een productnaam bij de zoekwoorden: null = niet, anders hoe lager hoe beter */
 function searchScore(tokens, name){
   const {words, stems} = nameParts(name);
@@ -430,27 +438,210 @@ function searchScore(tokens, name){
     if (used.has(i) || asked.has(stems[i]) || !core.includes(w)) return;
     if (NEUTRALWORD.has(w)){ score += 0.05; return; }
     score += 0.3;
-    if (PROCESSED.has(w) || EXTRAFOOD.has(stems[i]) || endsIn(w, stems[i]) || (tokens.length === 1 && (OTHERKIND[tokens[0]] || '').split(' ').includes(w))) changed = true;
+    if ((PROCESSED.has(w) && !(/^gerookte?$/.test(w) && asked.has(stemNL('makreel')))) || EXTRAFOOD.has(stems[i]) || endsIn(w, stems[i]) || (tokens.length === 1 && (OTHERKIND[tokens[0]] || '').split(' ').includes(w))) changed = true;
   });
   if (changed) score += 1.5;
   return score;
 }
 
+/* ---------- soort product (web/soorten.js, geleerd door kit/leer_soorten.js) ---------- */
+const KINDTABLE = {map: null, names: [], cats: []};
+function kindTable(){
+  if (KINDTABLE.map) return KINDTABLE;
+  KINDTABLE.map = new Map();
+  if (typeof SOORTEN === 'string'){
+    KINDTABLE.names = SOORTNAMEN.map(x => x[0]); KINDTABLE.cats = SOORTNAMEN.map(x => x[1]);
+    const idx = c => { const n = c.charCodeAt(0); return n >= 97 ? n - 97 + 26 : n - 65; };
+    SOORTEN.split(' ').forEach(e => {
+      const k = e.lastIndexOf(':'), f = e.slice(0, k), conf = Math.min(1, Math.log2(1 + parseInt(e[k + 1], 16)) / 4) * (f[0] === '~' ? 0.5 : f[0] === '>' ? 0.8 : 1), p = [];
+      for (let i = k + 2; i < e.length; i += 2) p.push([idx(e[i]), conf * (Math.log(+e[i + 1] / 9.9 * 0.95 + 0.02) - Math.log(0.02))]);
+      KINDTABLE.map.set(f, p);
+    });
+  }
+  return KINDTABLE;
+}
+const KINDS = new Map();
+/* kans per soort voor een naam, grootste eerst: [[soort, kans]]; leeg als geen enkel woord bekend is. cat: de afdeling als die zeker is */
+function kindOf(name, cat){
+  const key = (cat || '') + '|' + name; let r = KINDS.get(key); if (r) return r;
+  const T = kindTable(), s = new Map();
+  if (T.map.size) kindFeatures(name).forEach(f => (T.map.get(f) || []).forEach(([k, v]) => s.set(k, (s.get(k) || 0) + v)));
+  if (cat) T.cats.forEach((c, k) => { if (c === cat) s.set(k, (s.get(k) || 0) + 2); });
+  const e = [...s].map(([k, v]) => [k, Math.exp(v)]), z = e.reduce((a, x) => a + x[1], 0) + (s.size ? 4 : 0);   /* + 4: zwak bewijs blijft onzeker */
+  r = e.map(([k, v]) => [T.names[k], v / z]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  KINDS.set(key, r); return r;
+}
+const kindCat = k => { const T = kindTable(); return T.cats[T.names.indexOf(k)] || ''; };
+/* bij welke soorten hoort een zoekopdracht? Voor veelgebruikte, dubbelzinnige woorden vastgelegd; de rest volgt uit de woorden zelf */
+const HOMEKIND = Object.create(null);
+[['zuivel', 'havermelk sojamelk amandelmelk rijstmelk haverdrink sojadrink chocolademelk chocomelk chocomel melk boter yoghurt kwark vla eieren ei karnemelk slagroom room skyr creme toetje pudding margarine'], ['kaas', 'kaas brie mozzarella feta geitenkaas camembert'],
+ ['vlees vleeswaren', 'kip kipfilet'], ['vlees', 'gehakt biefstuk rund varken schnitzel speklap karbonade drumstick hamburger slavink shoarma'], ['vlees vleeswaren', 'worst rookworst spek kalkoen'], ['vleeswaren', 'ham salami filet rosbief leverworst achterham'],
+ ['vis conserven', 'tonijn haring makreel sardientjes'], ['vis', 'vis zalm kabeljauw garnalen kibbeling'], ['brood', 'brood broodje croissant stokbrood pistolet bolletje pita wrap'],
+ ['groente', 'ui paprika tomaat komkommer sla wortel broccoli bloemkool champignon spinazie knoflook prei courgette andijvie witlof boerenkool aubergine pompoen selderij radijs gember'], ['aardappel', 'aardappel krieltje'],
+ ['fruit', 'banaan appel peer sinaasappel mandarijn druif citroen avocado aardbei mango ananas kiwi meloen limoen framboos perzik pruim'],
+ ['frisdrank', 'energydrank sinas spa cola water frisdrank energiedrank tonic'], ['sap', 'sap limonade siroop sinaasappelsap appelsap'], ['koffiethee', 'koffie thee espresso cappuccino koffiepad cacao'],
+ ['beleg', 'jam hagelslag pindakaas honing chocopasta beleg'], ['ontbijt', 'muesli cornflakes havermout cruesli beschuit cracker ontbijtgranen'], ['bakken', 'suiker meel bloem bakpoeder gist basterdsuiker poedersuiker'],
+ ['pasta', 'ketjap sambal quinoa bulgur pasta rijst spaghetti macaroni noedels couscous lasagne mie penne'], ['conserven', 'soep saus mayonaise ketchup mosterd olie olijfolie azijn zout peper bonen mais kruiden bouillon augurk doperwt kikkererwt zonnebloemolie appelmoes'],
+ ['koekchips', 'chips koek koekje popcorn stroopwafel'], ['snoep', 'snoep drop chocolade kauwgom reep'], ['noten koekchips', 'noten pinda pindas nootjes cashewnoten walnoten amandelen'], ['ijs', 'ijs ijsje magnum'], ['pizza', 'pizza'], ['friet', 'friet patat'],
+ ['bier', 'bier pils radler'], ['wijn', 'wijn prosecco champagne cava port'], ['sterk', 'whisky wodka vodka rum gin jenever likeur'], ['baby', 'luier babyvoeding'], ['dier', 'kattenvoer hondenvoer kattenbakvulling'],
+ ['papier', 'toiletpapier keukenpapier keukenrol tissues zakdoekjes'], ['schoonmaak', 'wasmiddel afwasmiddel vaatwastabletten allesreiniger wasverzachter bleek vuilniszak schoonmaakazijn'],
+ ['verzorging', 'shampoo tandpasta deodorant zeep douchegel scheermesjes maandverband tampons'], ['medicijn', 'paracetamol'], ['vega', 'tofu tempeh falafel']].forEach(([k, w]) => w.split(' ').forEach(x => { HOMEKIND[stemNL(x)] = k.split(' '); }));
+const APART = new Set(['dier', 'baby', 'nonfood', 'verzorging', 'medicijn', 'schoonmaak']);
+const APARTWORD = /^(kat|katten|kitten|poes|hond|honden|puppy|dier|vogel|konijn|baby|peuter|luier)/;
+/* woorden die een hele afdeling bedoelen: dan horen alle producten van die soort erbij, ook zonder het woord in de naam */
+const DEPARTMENT = dict({wijn: 'wijn', wijnen: 'wijn', bier: 'bier', bieren: 'bier', vlees: 'vlees', fruit: 'fruit', groente: 'groente', groenten: 'groente', groentes: 'groente', 'groente fruit': 'groente fruit', 'groenten fruit': 'groente fruit', vis: 'vis', zuivel: 'zuivel',
+  vleeswaren: 'vleeswaren', broodbeleg: 'beleg vleeswaren', beleg: 'beleg vleeswaren', snacks: 'snack', diepvriessnacks: 'snack', maaltijden: 'maaltijd', gebak: 'gebak', kattenvoer: '', frisdrank: 'frisdrank', frisdranken: 'frisdrank', vegetarisch: 'vega', vega: 'vega', noten: 'noten'});
+function homeKinds(tokens){
+  if (!kindTable().map.size) return null;
+  if (tokens.length === 1 && HOMEKIND[stemNL(tokens[0])]) return new Set(HOMEKIND[stemNL(tokens[0])]);
+  const g = kindOf(tokens.join(' ')), last = HOMEKIND[stemNL(tokens[tokens.length - 1])];
+  const out = new Set(g.filter(x => x[1] >= 0.3 && (!APART.has(x[0]) || x[1] >= 0.75 || tokens.some(t => APARTWORD.test(t)))).map(x => x[0]));
+  /* halfvolle melk, rode wijn: het laatste woord is meestal het product; alleen als de woorden samen daar niet tegenin gaan */
+  if (last && (!g.length || g[0][1] < 0.6 || last.includes(g[0][0]))) last.forEach(k => out.add(k));
+  return out.size ? out : null;
+}
+/* zoet gemaakt: chocolademelk is geen melk en chocopinda's zijn geen pinda's, behalve als je iets zoets zoekt */
+const SWEET = new Set('choco chocolade chocolat chocolate gechocolateerd gechocolateerde chocopinda karamel caramel gekarameliseerde'.split(' '));
+const SWEETKINDS = ['snoep', 'koekchips', 'ijs', 'gebak', 'beleg', 'ontbijt', 'bakken', 'koffiethee', 'dieet'];
+/* hoeveel erbij komt als een product van een andere soort is dan gezocht */
+function kindCost(home, name, cat, asked){
+  const {words, stems} = nameParts(name), T = kindTable().map;
+  const same = i => asked.has(stems[i]) || [...asked].some(a => a.length >= 3 && ((stems[i].endsWith(a) && GOODPRE.includes(words[i].slice(0, words[i].lastIndexOf(a)))) || (stems[i].startsWith(a) && GOODPOST.includes(words[i].slice(a.length)))));
+  const extra = words.map((w, i) => i).filter(i => !same(i) && !NEUTRALWORD.has(words[i]) && !UNITWORDS.has(words[i]) && !/\d/.test(words[i]) && words[i].length > 1);
+  if (!extra.length) return 0;   /* er staat niets anders dan wat je zocht (bio bananen): dat is het gewoon */
+  if (extra.some(i => SWEET.has(words[i])) && !SWEETKINDS.some(k => home.has(k))) return 2;
+  const g = kindOf(name, cat); if (!g.length) return 0.9;
+  if (g[0][1] >= 0.4 && APART.has(g[0][0]) && !home.has(g[0][0])) return 5;   /* kattenvoer met kip is nooit kip */
+  const p = g.reduce((a, [k, v]) => a + (home.has(k) ? v : 0), 0);
+  if (p >= 0.5) return 0;
+  if (p < 0.2 && g[0][1] >= 0.5) return 3;
+  /* alleen een onbekend woord erbij is meestal een merk (Fyffes bananen) */
+  if (extra.every(i => !T.has(stems[i]) && words[i].length < 9)) return 0.4;
+  return p >= 0.3 ? 0.9 : 1.5;
+}
 /* tot deze score is het echt het gezochte product; daarboven is het een bewerking, een mix of iets anders met hetzelfde woord */
 const BESTMATCH = 1.45;
 /* alle treffers met hun score; producten buiten de afdeling waar het zoekwoord thuishoort zakken
    (melkpopcorn bij melk, ei-salade bij eieren). items: {name, cat}; zonder cat (gewoon assortiment) is de
    afdeling onbekend: dat kost minder dan de verkeerde afdeling, en niets als de naam precies past. Geeft een Map item -> score */
+/* twee opeenvolgende woorden aan elkaar, of een woord met een bekend begin juist los (volkorenbrood -> volkoren brood) */
+/* wat mensen typen en hoe het in de winkel heet: melk van planten mag niet melk heten, en wodka staat er vaak als vodka */
+const SYNONYM = dict({havermelk: ['haverdrink', 'haver drink', 'oat drink', 'oat'], sojamelk: ['sojadrink', 'soja drink', 'soya drink'], amandelmelk: ['amandeldrink', 'amandel drink'], kokosdrink: ['kokos drink'],
+  rijstmelk: ['rijstdrink', 'rijst drink'], wodka: ['vodka'], vodka: ['wodka'], whisky: ['whiskey'], energiedrank: ['energy drink', 'energy'], energydrank: ['energy drink', 'energy'], patat: ['friet'], friet: ['frites', 'patat'],
+  keukenpapier: ['keukenrol'], keukenrol: ['keukenpapier'], sinas: ['fanta orange'], chocolademelk: ['chocomel', 'chocolademelk'], chocomelk: ['chocomel', 'chocolademelk'], kipkluif: ['drumstick'], spa: ['mineraalwater'],
+  afwasblokjes: ['vaatwastabletten'], vaatwasblokjes: ['vaatwastabletten'], wasverzachter: ['wasverz'], bolognesesaus: ['bolognese saus'], luiers: ['luierbroekjes'], 'spa rood': ['spa intense', 'spa bruisend', 'water koolzuurhoudend', 'water bruisend'], 'spa blauw': ['spa reine', 'water koolzuurvrij'],
+  toetje: ['pudding', 'mousse', 'vla'], toetjes: ['pudding', 'mousse', 'vla'], dessert: ['pudding', 'mousse'], desserts: ['pudding', 'mousse']});
+function glue(tokens){
+  const out = (SYNONYM[tokens.join(' ')] || []).map(x => x.split(' '));
+  for (let i = 0; i + 1 < tokens.length; i++) out.push(tokens.slice(0, i).concat(tokens[i] + tokens[i + 1], tokens.slice(i + 2)));
+  if (tokens.length === 1) ['volkoren', 'meergranen', 'spelt', 'rode', 'witte'].forEach(p => { if (tokens[0].length > p.length + 2 && tokens[0].startsWith(p)) out.push([p, tokens[0].slice(p.length)]); });
+  return out;
+}
+/* in hoeveel winkels ligt een product; één keer per lijst producten uitgerekend en daarna bewaard */
+let COUNTS = {key: null, map: new Map(), deal: null};
+function storeCounts(items){
+  const key = items[items.length - 1];
+  if (!key || COUNTS.key !== key || COUNTS.len !== items.length){
+    const map = new Map(); items.forEach(d => { if (d.rows) map.set(d.base, new Set(d.rows.map(r => r[0])).size); });
+    COUNTS = {key, len: items.length, map, deal: new Map()};
+  }
+  const {map, deal} = COUNTS;
+  return d => { if (d.rows) return map.get(d.base) || 1; let n = deal.get(d.name); if (n === undefined) deal.set(d.name, n = map.get(cleanName(d.name)) || 1); return n; };
+}
+/* hele afdeling: gangbare producten (in veel winkels) eerst, aanbiedingen ertussen */
+function rankDepartment(home, tokens, items){
+  const out = new Map(), stores = storeCounts(items);
+  if (!kindTable().map.size) return out;
+  items.forEach(d => {
+    const n = stores(d);
+    if (d.rows && n < 2) return;
+    if (home.has('noten') && !/noot|noten|pinda|amandel|pistache|pecan|cashew|studentenhaver/.test(d.name.toLowerCase())) return;
+    const g = kindOf(d.name, d.cat); if (!g.length || !home.has(g[0][0]) || g[0][1] < 0.7) return;
+    const {words} = nameParts(d.name);
+    if (!home.has('conserven') && words.some(w => /sau(s|zen)$/.test(w))) return;
+    out.set(d, (home.has('wijn') && words.some(w => /^(martini|vermouth|aperol|spritz|sangria)$/.test(w)) ? 1 : 0) + Math.max(0, 1 - 0.15 * n) + Math.min(5, words.length) * 0.05 + (words.some(w => PROCESSED.has(w) && w !== 'groente' && w !== 'groenten') ? 0.6 : 0));
+    if (d.reg && !d.cat) d.cat = kindCat(g[0][0]);
+  });
+  return out;
+}
+const STOREWORDS = new Set(['ah', 'albert', 'heijn', 'jumbo', 'plus', 'aldi', 'lidl', 'dirk', 'hoogvliet', 'spar', 'dekamarkt', 'vomar']);
+/* half getypt of verkeerd gespeld ("kipf", "spagetti"): het gangbaarste product dat je waarschijnlijk bedoelt; '' als er niets past */
+function meantWord(t, items){
+  storeCounts(items);
+  if (!COUNTS.words){
+    /* gewone productnamen van één woord die in minstens 3 winkels liggen, plus de bekende zoekwoorden */
+    COUNTS.words = new Map(); COUNTS.map.forEach((n, b) => { if (n >= 3 && b.length > 3 && !b.includes(' ')) COUNTS.words.set(b, n); });
+    Object.keys(GENERIC).forEach(w => { if (w.length > 3 && !/[ -]/.test(w)) COUNTS.words.set(w, (COUNTS.words.get(w) || 0) + 6); });
+    ['aardappelen', 'yoghurt', 'halfvolle melk', 'chocolade', 'spaghetti', 'sinaasappels', 'mozzarella', 'bananen', 'komkommer', 'kipfilet', 'tomaten', 'champignons', 'gehakt', 'pindakaas', 'hagelslag', 'mandarijnen', 'wasmiddel', 'toiletpapier'].forEach(w => COUNTS.words.set(w, (COUNTS.words.get(w) || 0) + 8));
+  }
+  if (t.length < 3 || COUNTS.map.has(t) || COUNTS.words.has(t)) return '';
+  let best = '', score = 0;
+  COUNTS.words.forEach((n, w) => { if (w.startsWith(t) && n > score){ best = w; score = n; } });
+  if (best || t.length < 5) return best;
+  /* half getypt én een foutje: mozar -> mozzarella */
+  COUNTS.words.forEach((n, w) => { if (w[0] === t[0] && w.length > t.length + 2 && n > score && (editDistance(t, w.slice(0, t.length), 1) <= 1 || editDistance(t, w.slice(0, t.length + 1), 1) <= 1)){ best = w; score = n; } });
+  if (best && score >= 6) return best;
+  best = '';
+  const max = t.length >= 7 ? 2 : 1; score = 99;
+  COUNTS.words.forEach((n, w) => { if (w[0] !== t[0] || Math.abs(w.length - t.length) > max) return; const d = editDistance(t, w, max); if (d <= max && d * 20 - n < score){ best = w; score = d * 20 - n; } });
+  return best;
+}
+/* aantal letters verschil; stopt zodra het er meer dan max zijn */
+function editDistance(a, b, max){
+  let p = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++){
+    const c = [i]; let m = i;
+    for (let j = 1; j <= b.length; j++){ c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < m) m = c[j]; }
+    if (m > max) return max + 1; p = c;
+  }
+  return p[b.length];
+}
 function searchRank(tokens, items){
+  if (!tokens.length) return new Map();
+  const r = rankTokens(tokens, items);
+  /* bijna niets wat echt past: kijk of het laatste woord half getypt of verkeerd gespeld is */
+  let n = 0; for (const v of r.values()) if (v <= BESTMATCH && ++n >= 12) return r;
+  if (!kindTable().map.size || SYNONYM[tokens.join(' ')]) return r;
+  const last = tokens[tokens.length - 1], w = meantWord(last, items); if (!w) return r;
+  const better = rankTokens(tokens.slice(0, -1).concat(w.split(' ')), items);
+  let k = 0; better.forEach(v => { if (v <= BESTMATCH) k++; });
+  return k > n ? better : r;
+}
+function rankTokens(tokens, items){
+  /* "ah melk" of "jumbo kaas": zoek het product, en zet wat die winkel in de naam heeft iets hoger */
+  const shop = tokens.filter(t => STOREWORDS.has(t)), rest = tokens.filter(t => !STOREWORDS.has(t));
+  if (shop.length && rest.length){
+    const r = rankTokens(rest, items), want = shop[shop.length - 1];
+    r.forEach((v, d) => { if (nameParts(d.name).words.includes(want)) r.set(d, v - 0.5); });
+    return r;
+  }
   const alias = SEARCHALIAS[tokens.join(' ')];
   if (alias) tokens = [alias];
+  const dept = DEPARTMENT[tokens.join(' ')];
+  if (dept){ const d = rankDepartment(new Set(dept.split(' ')), tokens, items); if (d.size >= 8) return d; }
   let pass = rankPass(tokens, items);
+  /* los geschreven: "kip filet" is kipfilet en "volkoren brood" is ook volkorenbrood. Alleen als dat woord echt bestaat */
+  storeCounts(items);
+  const glued = glue(tokens), extraPass = glued.map(t => [t, rankPass(t, items)]).filter(x => [...x[1].out.values()].filter(v => v <= 1).length >= (SYNONYM[tokens.join(' ')] || x[0].some(w => COUNTS.map.has(w) && !tokens.includes(w)) ? 1 : 3));
+  extraPass.forEach(([t, x]) => x.out.forEach((v, d) => { const o = pass.out.get(d); if (o === undefined || v + 0.1 < o) pass.out.set(d, v + 0.1); }));
   /* niets gevonden: misschien een tikfout (tandpsta, komkomer). Eén ronde, anders blijft zonder -> wonder -> zonder rondgaan */
   if (!pass.out.size){
     const fixed = fixTokens(tokens, items);
     if (fixed.join() !== tokens.join()){ tokens = fixed; pass = rankPass(tokens, items); }
   }
   const {out, count} = pass;
+  const kinds = homeKinds(extraPass.length && tokens.length === 2 && !HOMEKIND[stemNL(tokens.join(' '))] ? extraPass[0][0] : tokens);
+  if (kinds){
+    /* wat in veel winkels ligt is het gangbare product: halfvolle melk gaat voor een exoot met hetzelfde woord */
+    const inStores = storeCounts(items);
+    const asked = new Set(tokens.concat(...extraPass.map(x => x[0])).map(stemNL)), usual = GENERIC[tokens.join(' ')] ? GENERIC[tokens.join(' ')].split(' ').map(stemNL) : null;
+    out.forEach((v, d) => {
+      const n = inStores(d), st = nameParts(d.name).stems;
+      out.set(d, v + kindCost(kinds, d.name, d.cat, asked) - 0.07 * Math.min(5, n - 1) - (usual && usual.every(u => st.includes(u)) ? 0.4 : 0));
+      if (d.reg && !d.cat){ const g = kindOf(d.name); if (g.length && g[0][1] >= 0.6) d.cat = kindCat(g[0][0]); }
+    });
+    return out;
+  }
   const fixedHome = tokens.length === 1 ? HOMECAT[stemNL(tokens[0])] : null;
   const home = fixedHome || Object.keys(count).sort((a, b) => count[b] - count[a])[0];
   if (home) out.forEach((v, d) => { if (d.cat !== home) out.set(d, v + (d.cat ? 3 : v > 0.2 ? 0.3 : 0)); });

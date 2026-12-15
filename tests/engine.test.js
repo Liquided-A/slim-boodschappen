@@ -734,3 +734,40 @@ test('zoeken: een zoete aardappel is geen aardappel, roomboter en kipfilet wel b
   for (const [q, name, cat] of [['boter', 'Lurpak Smeerbaar gezouten roomboter', 'zuivel-eieren'], ['kip', 'Kipfilet naturel', 'vlees'], ['zalm', 'Verse zalmfilet', 'vis']])
     assert.ok(searchRank([q], [{name, cat}]).values().next().value <= BESTMATCH, name);
 });
+
+/* ---------- soort product: melk is geen melkchocolade ---------- */
+const kctx = {}; vm.createContext(kctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'soorten.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '..', 'web', 'engine.js'), 'utf8') +
+  '\nObject.assign(globalThis, {searchRank, kindOf, homeKinds, BESTMATCH, parseQuery});', kctx);
+/* een klein winkelschap; het getal is in hoeveel winkels het ligt */
+const SCHAP = [['halfvolle melk', 8], ['volle melk', 7], ['toblerone melk', 2], ['melkchocolade reep', 3], ['kipfilet', 7], ['kipdijfilet', 5], ['sheba filet kip kalkoen', 3], ['smuldier vlees compleet', 2], ['rundergehakt', 6], ['speklappen', 5],
+  ['hamburgers', 5], ['varkenshaas', 4], ['schouderkarbonade', 4], ['kippenbouten', 4], ['biefstuk', 4], ['slavinken', 4], ['jong belegen kaas', 6], ['grillworst kaas', 3], ['kaas crackers', 2], ['bananen', 8], ['bananenchips', 2],
+  ['haverdrink', 5], ['spaghetti', 7], ['olvarit spaghetti bolognese', 2], ['mozzarella', 6], ['volkorenbrood', 2], ['brood volkoren', 5], ['extra volkorenbrood', 2], ['halfje volkorenbrood', 2]]
+  .map(([base, n]) => ({reg: true, base, name: base[0].toUpperCase() + base.slice(1), cat: '', rows: Array.from({length: n}, (_, s) => [s, 0])}));
+const beste = q => { const items = SCHAP.map(x => Object.assign({}, x)); return [...kctx.searchRank(kctx.parseQuery(q).tokens, items)].filter(x => x[1] <= kctx.BESTMATCH).sort((a, b) => a[1] - b[1]).map(x => x[0].base); };
+test('zoeken op soort: melk geeft melk en geen chocolade', () => {
+  assert.strictEqual(beste('melk')[0], 'halfvolle melk');
+  assert.ok(!beste('melk').some(n => /choco|toblerone/.test(n)), beste('melk').join());
+});
+test('zoeken op soort: dierenvoer staat nooit bij kip of vlees', () => {
+  for (const q of ['kip', 'kip filet', 'vlees']) assert.ok(beste(q).length && !beste(q).some(n => /sheba|smuldier/.test(n)), q + ': ' + beste(q).join());
+  assert.strictEqual(beste('kip')[0], 'kipfilet');
+  assert.ok(beste('vlees').includes('rundergehakt'), 'afdeling: ook zonder het woord vlees in de naam');
+});
+test('zoeken: los geschreven, half getypt, tikfout en andere naam', () => {
+  assert.strictEqual(beste('kip filet')[0], 'kipfilet');
+  assert.strictEqual(beste('kipf')[0], 'kipfilet');
+  assert.strictEqual(beste('spagetti')[0], 'spaghetti');
+  assert.strictEqual(beste('mozar')[0], 'mozzarella');
+  assert.strictEqual(beste('havermelk')[0], 'haverdrink');
+  assert.ok(beste('volkoren brood').includes('halfje volkorenbrood'));
+  assert.strictEqual(beste('ah melk')[0], 'halfvolle melk');
+});
+test('zoeken op soort: zonder bruikbare tekst geen fout', () => {
+  for (const q of ['', '!!', '1 kg', 'constructor', '__proto__', 'x']) assert.doesNotThrow(() => beste(q), q);
+  assert.strictEqual(kctx.searchRank(['melk'], []).size, 0);
+});
+test('soortenlijst bevat alleen woorden, geen winkel- of productgegevens', () => {
+  const t = fs.readFileSync(path.join(__dirname, '..', 'web', 'soorten.js'), 'utf8');
+  assert.ok(t.length < 200000); assert.ok(!/https?:|€|articleNumber/.test(t));
+});

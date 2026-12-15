@@ -13,26 +13,32 @@ def aldi_page(product):
     api = json.dumps([['PRODUCT_DETAIL_GET', {'res': {'products': [product]}}]])
     return '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({'props': {'pageProps': {'apiData': api}}}) + '</script>'
 
-def nuxt3_page(data):
+def nuxt3_page(data, vomar=False):
     """zoals Nuxt 3 het doet: alles in één platte lijst, verwijzingen zijn plaatsnummers"""
     d = [['Reactive', 1]]
     def enc(o):
         i = len(d); d.append(None)
         d[i] = {k: enc(v) for k, v in o.items()} if isinstance(o, dict) else [enc(v) for v in o] if isinstance(o, list) else o
         return i
-    enc({'data': data})
+    if vomar:   # begint met {data: 1} en ['ShallowReactive', 2]
+        d[:] = [{'data': 1, 'serverRendered': 3}, ['ShallowReactive', 2], None, True]
+        d[2] = {k: enc(v) for k, v in data.items()}
+    else: enc({'data': data})
     return '<script type="application/json" id="__NUXT_DATA__">' + json.dumps(d) + '</script>'
 
 def poiesz_page(items, page=1, pages=1):
     return nuxt3_page({'subsubcat-products-kaas': {'items': items, 'paging': {'page': page, 'pages': pages}}})
 
-UUID = '0123abcd-0123-0123-0123-0123456789ab'
-VOMAR = ('<a href="/producten/vers/kaas/jong-belegen/111111">x</a><a href="/producten/vers/kaas/oud/222222">y</a>'
-         '<script>window.__NUXT__=(function(a,b,c){return {data:[{mainGroupProducts:['
-         '{id:"' + UUID + '",articleNumber:111111,description:"Jonge kaas",contents:a,unit:"gram",price:4.29,x:1},'
-         '{id:"' + UUID + '",articleNumber:222222,description:b,contents:"6",unit:"stuks",price:c,x:1},'
-         '{id:"' + UUID + '",articleNumber:333333,description:"Zonder link",contents:"1",unit:"stuks",price:1.5,x:1}'
-         ']}]}}(350,"Oude kaas",null));</script>')
+def vomar_page(products, groups=None):
+    """zoals een groepspagina van Vomar sinds december 2026 (zonder links: die staan er maar voor 24 producten in)"""
+    groups = groups or [{'id': 522, 'title': 'Kaas', 'to': '/producten/vers/kaas', 'subGroups': []}]
+    return nuxt3_page({'departments': [{'id': 50, 'title': 'Vers', 'to': '/producten/vers', 'mainGroups': groups}],
+                       'main-group-images': {'522': 'x.png'},
+                       'main-group-522': {'products': products, 'total': len(products)}}, vomar=True)
+
+def vomar_product(nr, name, price, contents='350', unit='gram', **extra):
+    return dict({'articleNumber': nr, 'description': name, 'brand': None, 'contents': contents, 'unit': unit, 'price': price,
+                 'departmentWebShopNumber': 50, 'mainGroupWebShopNumber': 522, 'subGroupWebShopNumber': 10, 'labels': [], 'images': []}, **extra)
 
 class Aldi(unittest.TestCase):
     base = {'name': 'Breekbrood kaas', 'brandName': 'DE AFBAKKER', 'productSlug': 'breekbrood-kaas-1240878', 'salesUnit': '370 g'}
@@ -49,12 +55,32 @@ class Aldi(unittest.TestCase):
 
 class Vomar(unittest.TestCase):
     def test_groepspagina(self):
-        rows, nxt = F.vomar_group(VOMAR)
+        rows, nxt = F.vomar_group(vomar_page([
+            vomar_product(111111, 'Jong Belegen', 4.29),
+            vomar_product(222222, 'Zonder prijs', None),
+            vomar_product(333333, 'Nul', 0),
+            vomar_product(444444, 'Onbekende groep', 1.5, mainGroupWebShopNumber=999),
+            vomar_product(555555, 'Zonder inhoud', 2, contents=None, unit=None)]))
         self.assertIsNone(nxt)
-        # 222222 heeft geen prijs (null) en 333333 geen productlink: allebei weg, niet als 0
-        self.assertEqual(rows, [{'l': 'vers/kaas/jong-belegen/111111', 'n': 'Jonge kaas', 's': '350 gram', 'p': 4.29}])
+        # geen prijs of geen bekende groep: weg, niet als 0
+        self.assertEqual(rows, [{'l': 'vers/kaas/jong-belegen/111111', 'n': 'Jong Belegen', 's': '350 gram', 'p': 4.29},
+                                {'l': 'vers/kaas/zonder-inhoud/555555', 'n': 'Zonder inhoud', 's': '', 'p': 2.0}])
+    def test_link_zoals_vomar(self):
+        # echte links van vomar.nl; leer_soorten.js gebruikt afdeling/groep
+        for name, slug in [("'t Ij Ipa 330ml", '-t-ij-ipa-330ml'), ('Bio+ Kruimige Aardappelen', 'bio-kruimige-aardappelen'),
+                           ('Almhof Yoghurt Aardbei 0%', 'almhof-yoghurt-aardbei-0'), ('Andrélon Conditioner Oil & Care', 'andrélon-conditioner-oil-care'),
+                           ('Dreft Vaatwas Plat+lemon', 'dreft-vaatwas-platlemon'), ('Campina Hp Greek Style 1.5%', 'campina-hp-greek-style-1-5')]:
+            self.assertEqual(F._vomar_slug(name), slug)
+        self.assertNotRegex(F._vomar_slug('Kaas "<b>?x#y\\'), r'[\s"<>?#\\]')
     def test_kapotte_pagina(self):
         self.assertEqual(F.vomar_group('<script>window.__NUXT__=(function(a){return {}}(onzin));</script>'), ([], None))
+        self.assertEqual(F.vomar_group('<script id="__NUXT_DATA__">[onzin</script>'), ([], None))
+        self.assertEqual(F.vomar_group(nuxt3_page({'departments': None, 'main-group-522': None}, vomar=True)), ([], None))
+        self.assertEqual(F.vomar_group(vomar_page([vomar_product(1, 'Kaas', 2.0)], [{'id': 522, 'to': 'https://elders.nl/x'}])), ([], None))
+    def test_groepen_vinden(self):
+        site = {'https://www.vomar.nl/producten': '<a href="/producten/vers">Vers</a><a href="/producten/vers/kaas">Kaas</a>',
+                'https://www.vomar.nl/producten/vers': '<a href="/producten/vers/kaas">x</a><a href="/producten/vers/fruit">x</a><a href="/producten/vers/kaas/oud/1">x</a>'}
+        self.assertEqual(F.vomar_pages(site.get), ['https://www.vomar.nl/producten/vers/fruit', 'https://www.vomar.nl/producten/vers/kaas'])
 
 class Poiesz(unittest.TestCase):
     def test_lijst_en_vervolgpagina(self):

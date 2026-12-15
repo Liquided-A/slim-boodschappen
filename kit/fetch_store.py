@@ -80,71 +80,7 @@ def next_aldi(html):
     size = re.sub(r'^Inhoud:\s*', '', str(p.get('salesUnit') or '').strip())
     return {'l': slug, 'n': n, 's': size, 'p': round(float(normal), 2)}
 
-# ---------- Vomar: Nuxt 2, window.__NUXT__=(function(a,b,...){ ... }(waarde1,waarde2,...)) ----------
-_STR = r'"(?:[^"\\]|\\.)*"'
-_JSLIT = re.compile(r'\s*(' + _STR + r'|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|true|false|null|void 0|\{\}|\[\]|Array\(\d+\))\s*(?:,|$)')
-
-def _nuxt2_vars(html):
-    """koppelt de parameternamen aan de letterlijke waarden onderaan de functie; (None, None) als dat niet lukt"""
-    i = html.find('window.__NUXT__=(function(')
-    if i < 0: return None, None
-    js = html[i:html.find('</script>', i)]
-    m = re.match(r'window\.__NUXT__=\(function\(([^)]*)\)\{', js)
-    k = js.rfind('}(')
-    if not m or k < 0: return None, None
-    tail = js[k + 2:].rstrip().rstrip(';').rstrip()
-    if not tail.endswith('))'): return None, None
-    tail, vals, pos = tail[:-2], [], 0
-    while pos < len(tail):
-        mm = _JSLIT.match(tail, pos)
-        if not mm or mm.end() == pos: return None, None
-        t = mm.group(1)
-        if t.startswith('"'):
-            try: v = json.loads(t)
-            except ValueError: return None, None
-        elif t in ('true', 'false'): v = t == 'true'
-        elif t in ('null', 'void 0', '{}', '[]') or t.startswith('Array('): v = None
-        else: v = float(t) if any(c in t for c in '.eE') else int(t)
-        vals.append(v); pos = mm.end()
-    names = m.group(1).split(',')
-    if len(vals) > len(names): return None, None
-    return dict(zip(names, vals)), js[m.end():k]
-
-def _jsval(tok, env):
-    if tok.startswith('"'):
-        try: return json.loads(tok)
-        except ValueError: return None
-    if re.fullmatch(r'-?(?:\d+\.?\d*|\.\d+)', tok): return float(tok) if '.' in tok else int(tok)
-    return env.get(tok)   # variabelenaam uit de functie
-
-_VPROD = re.compile(r'\{id:"[0-9a-f-]{36}",articleNumber:(\d+),description:(' + _STR + r'|[\w$]+),'
-                    r'contents:(' + _STR + r'|[\w$.]+),unit:(' + _STR + r'|[\w$]+),price:(-?[\d.]+|[\w$]+),')
-
-def vomar_group(html):
-    """Vomar groepspagina /producten/<afdeling>/<groep>: data[0].mainGroupProducts (pageSize 3000, dus alles)
-    met articleNumber, description, contents + unit en price (gewone prijs; acties staan er niet in)"""
-    env, body = _nuxt2_vars(html)
-    if env is None: return [], None
-    paths = {m.group(2): m.group(1) for m in re.finditer(r'href="/producten/([a-z0-9-]+/[a-z0-9-]+/[^"/]+/(\d+))"', html)}
-    rows = []
-    for m in _VPROD.finditer(body):
-        name, cont, unit, price = (_jsval(m.group(g), env) for g in (2, 3, 4, 5))
-        if not isinstance(name, str) or not name.strip() or m.group(1) not in paths: continue
-        if isinstance(price, bool) or not isinstance(price, (int, float)) or not (0.05 <= price < 1000): continue
-        size = (str(cont).strip() + ' ' + str(unit or '').strip()).strip() if cont not in (None, '') else ''
-        rows.append({'l': paths[m.group(1)], 'n': name.strip(), 's': size, 'p': round(float(price), 2)})
-    return rows, None
-
-def vomar_pages(fetch):
-    """/producten -> afdelingen -> groepen (ongeveer 1 + 10 + 85 pagina's)"""
-    top = fetch('https://www.vomar.nl/producten') or ''
-    out = []
-    for dep in sorted(set(re.findall(r'href="/producten/([a-z0-9-]+)"', top))):
-        h = fetch(f'https://www.vomar.nl/producten/{dep}') or ''
-        out += [f'https://www.vomar.nl/producten/{dep}/{g}' for g in sorted(set(re.findall(rf'href="/producten/{dep}/([a-z0-9-]+)"', h)))]
-    return out
-
-# ---------- Poiesz webwinkel: Nuxt 3 __NUXT_DATA__ ----------
+# ---------- Vomar en Poiesz: Nuxt 3, __NUXT_DATA__ is één platte lijst waarin waarden plaatsnummers zijn ----------
 def _nuxt3(html):
     m = re.search(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not m: return None, None
@@ -158,10 +94,55 @@ def _nuxt3(html):
             return [r(v, depth + 1) for v in x]
         if isinstance(x, dict): return {k: r(v, depth + 1) for k, v in x.items()}
         return x
-    try: data = r(d[1]['data'])
+    # het begin is {data: ..} (Vomar) of ['Reactive', 1] met {data: ..} op plaats 1 (Poiesz)
+    try: data = r((d[0] if isinstance(d[0], dict) else d[1])['data'])
     except (KeyError, TypeError, IndexError): return None, None
     return (data, r) if isinstance(data, dict) else (None, None)
 
+def _vomar_slug(name):
+    """naamdeel van de productlink, met dezelfde regels als de website van Vomar zelf; tekens die in een adres
+    of in HTML iets anders betekenen vallen weg"""
+    s = re.sub(r"[,.'/%]", '-', name).replace(' & ', '-', 1).replace(' ', '-').replace('+', '', 1)
+    s = re.sub(r'-$', '', s.replace('---', '-').replace('--', '-')).lower()
+    return re.sub(r'[\s"<>?#\\]', '', s)
+
+def vomar_group(html):
+    """Vomar groepspagina /producten/<afdeling>/<groep>: data['main-group-<nr>'] = {products: [...], total} met alle
+    producten van de groep: articleNumber, description, contents + unit en price (gewone prijs; acties staan er niet in).
+    Alleen de eerste 24 producten staan als link in de HTML, daarom maken we de link zelf:
+    adres van de groep (uit data['departments']) / naam / nummer"""
+    data, _ = _nuxt3(html)
+    if not data: return [], None
+    blk = next((v for k, v in data.items() if k.startswith('main-group-') and isinstance(v, dict) and isinstance(v.get('products'), list)), None)
+    if not blk: return [], None
+    groups = {}
+    for dep in data.get('departments') or []:
+        for g in (dep.get('mainGroups') or []) if isinstance(dep, dict) else []:
+            m = re.fullmatch(r'/producten/([a-z0-9-]+/[a-z0-9-]+)', str(g.get('to') or '')) if isinstance(g, dict) else None
+            if m: groups[(dep.get('id'), g.get('id'))] = m.group(1)
+    rows = []
+    for p in blk['products']:
+        if not isinstance(p, dict): continue
+        nr, name, price = p.get('articleNumber'), p.get('description'), p.get('price')
+        group = groups.get((p.get('departmentWebShopNumber'), p.get('mainGroupWebShopNumber')))
+        if not group or isinstance(nr, bool) or not isinstance(nr, int) or nr <= 0: continue
+        if not isinstance(name, str) or not name.strip(): continue
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not (0.05 <= price < 1000): continue
+        cont, unit = p.get('contents'), p.get('unit')
+        size = (cont.strip() + ' ' + (unit.strip() if isinstance(unit, str) else '')).strip() if isinstance(cont, str) and cont.strip() else ''
+        rows.append({'l': f'{group}/{_vomar_slug(name.strip())}/{nr}', 'n': name.strip(), 's': size, 'p': round(float(price), 2)})
+    return rows, None
+
+def vomar_pages(fetch):
+    """/producten -> afdelingen -> groepen (ongeveer 1 + 10 + 85 pagina's)"""
+    top = fetch('https://www.vomar.nl/producten') or ''
+    out = []
+    for dep in sorted(set(re.findall(r'href="/producten/([a-z0-9-]+)"', top))):
+        h = fetch(f'https://www.vomar.nl/producten/{dep}') or ''
+        out += [f'https://www.vomar.nl/producten/{dep}/{g}' for g in sorted(set(re.findall(rf'href="/producten/{dep}/([a-z0-9-]+)"', h)))]
+    return out
+
+# ---------- Poiesz webwinkel ----------
 _UNITS = {'gram': 'g', 'kilogram': 'kg', 'milliliter': 'ml', 'liter': 'l', 'centiliter': 'cl', 'stuks': 'st', 'stuk': 'st'}
 def _poiesz_size(t):
     m = re.fullmatch(r'\s*([\d.]+)\s*([A-Za-z]+)\s*', str(t or ''))
@@ -384,7 +365,8 @@ def from_lists(rp, started, today):
     """winkels zonder productsitemap: alle lijstpagina's (met hun vervolgpagina's) ophalen; elke pagina geeft veel prijzen"""
     old = {}
     if os.path.exists(out):
-        try: old = {p['l']: p for p in json.load(open(out, encoding='utf-8'))['d']}
+        # unescape: oude links van Vomar hadden soms &amp; in plaats van &; zo komt een product er niet dubbel in
+        try: old = {htmllib.unescape(p['l']): p for p in json.load(open(out, encoding='utf-8'))['d']}
         except (ValueError, KeyError, TypeError): old = {}
     def fetch(u):
         if not rp.can_fetch(UA, u): return None

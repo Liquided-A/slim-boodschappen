@@ -731,6 +731,6 @@ test('zoeken: een zoete aardappel is geen aardappel, roomboter en kipfilet wel b
   const r = searchRank(['aardappel'], [{name: 'Zoete aardappelen', cat: ''}, {name: 'Bio aardappelen', cat: ''}]);
   assert.ok([...r].find(([d]) => d.name === 'Bio aardappelen')[1] <= BESTMATCH);
   assert.ok([...r].find(([d]) => d.name === 'Zoete aardappelen')[1] > BESTMATCH);
-  for (const [q, name] of [['boter', 'Lurpak Smeerbaar gezouten roomboter'], ['kip', 'Kipfilet naturel'], ['zalm', 'Verse zalmfilet']])
-    assert.ok(searchRank([q], [{name, cat: ''}]).values().next().value <= BESTMATCH, name);
+  for (const [q, name, cat] of [['boter', 'Lurpak Smeerbaar gezouten roomboter', 'zuivel-eieren'], ['kip', 'Kipfilet naturel', 'vlees'], ['zalm', 'Verse zalmfilet', 'vis']])
+    assert.ok(searchRank([q], [{name, cat}]).values().next().value <= BESTMATCH, name);
 });

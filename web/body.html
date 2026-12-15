@@ -137,7 +137,7 @@ const STALE_DAYS = 14;   /* gewone prijzen ouder dan 14 dagen heten niet meer ac
 /* telt deze winkel alleen met aanbiedingen mee? */
 const onlyPromos = st => !st.r || (!S.oldReg && !regFresh(st));
 /* de winkels die de app toont, zo blijft het menu overzichtelijk. De prijsdata bevat er meer; winkel erbij = sleutel erbij */
-const APP_STORES = new Set(['ah','jumbo','lidl','plus','aldi','dirk','hoogvliet','spar','dekamarkt','vomar']);
+const APP_STORES = new Set(['ah','jumbo','lidl','plus','aldi','dirk','hoogvliet','spar','dekamarkt','vomar','poiesz']);
 function appStores(list){ return list.filter(s => APP_STORES.has(s.k)); }
 /* had iemand alleen winkels aan die niet meer in de app staan, dan zou alles leeg zijn: zet dan alle winkels weer aan */
 function fixOff(off, all){ return all.some(s => !off.has(s.k)) && !all.some(s => APP_STORES.has(s.k) && !off.has(s.k)) ? new Set() : off; }

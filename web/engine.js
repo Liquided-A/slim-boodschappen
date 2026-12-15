@@ -564,7 +564,7 @@ function rankDepartment(home, tokens, items){
   });
   return out;
 }
-const STOREWORDS = new Set(['ah', 'albert', 'heijn', 'jumbo', 'plus', 'aldi', 'lidl', 'dirk', 'hoogvliet', 'spar', 'dekamarkt', 'vomar']);
+const STOREWORDS = new Set(['ah', 'albert', 'heijn', 'jumbo', 'plus', 'aldi', 'lidl', 'dirk', 'hoogvliet', 'spar', 'dekamarkt', 'vomar', 'poiesz']);
 /* half getypt of verkeerd gespeld ("kipf", "spagetti"): het gangbaarste product dat je waarschijnlijk bedoelt; '' als er niets past */
 function meantWord(t, items){
   storeCounts(items);

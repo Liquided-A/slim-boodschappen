@@ -366,7 +366,7 @@ if (fs.existsSync(appFile)){
   let a = fs.readFileSync(appFile, 'utf8');
   if (!a.includes('rel="canonical"')){
     a = a.replace('</head>', '<link rel="canonical" href="' + SITE + 'app.html">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Bespaar op je boodschap">\n' +
-      '<meta property="og:title" content="Vergelijk je boodschappenlijst bij tien supermarkten">\n<meta property="og:url" content="' + SITE + 'app.html">\n<meta property="og:image" content="' + SITE + 'icon.png">\n</head>');
+      '<meta property="og:title" content="Vergelijk je boodschappenlijst bij elf supermarkten">\n<meta property="og:url" content="' + SITE + 'app.html">\n<meta property="og:image" content="' + SITE + 'icon.png">\n</head>');
     a = a.replace(/<title>[^<]*<\/title>/, '<title>Boodschappenlijst vergelijken | Bespaar op je boodschap</title>');
     fs.writeFileSync(appFile, a);
   }

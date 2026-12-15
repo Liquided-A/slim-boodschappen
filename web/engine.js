@@ -367,6 +367,17 @@ const HOMECAT = Object.create(null);
  ['zuivel-eieren','melk boter yoghurt kwark vla eieren ei'],['kaas','kaas'],['vlees','kip gehakt worst biefstuk spek'],['vis','zalm tonijn kabeljauw'],
  ['frisdrank','water cola'],['brood-bakkerij','brood'],['soepen-conserven-sauzen','peper zout olie azijn mosterd'],['ontbijt','honing jam'],['wijn','wijn']].forEach(([c, w]) => w.split(' ').forEach(x => { HOMECAT[stemNL(x)] = c; }));
 
+/* eten dat op zichzelf een product is: staat het er als extra woord bij, dan is het een mix (zoete aardappel met paprika) */
+const EXTRAFOOD = new Set(('banaan appel peer sinaasappel mandarijn citroen tomaat paprika komkommer sla ui wortel aardappel broccoli bloemkool champignon spinazie knoflook prei courgette ' +
+  'avocado pompoen biet bieten linzen kikkererwten bonen mais kip gehakt worst spek zalm tonijn kaas pasta rijst mango ananas aardbei framboos').split(' ').map(stemNL));
+
+/* samenstelling die eindigt op een bewerking of ander product: warmgerookte, grillworst, roerbakgroente */
+let ENDLIST = null;
+function endsIn(w, st){
+  ENDLIST = ENDLIST || [...PROCESSED].filter(x => x.length >= 6).concat([...EXTRAFOOD].filter(x => x.length >= 4));
+  return w.length >= 7 && ENDLIST.some(e => (w.endsWith(e) || st.endsWith(e)) && w !== e);
+}
+
 /* woorden en grondvormen van een naam, één keer uitgerekend: bij elke zoekopdracht gaan alle namen langs */
 const NAMEPARTS = new Map();
 function nameParts(name){
@@ -375,11 +386,21 @@ function nameParts(name){
   return p;
 }
 
+/* woorden die niets aan het product veranderen: losse, biologische of netverpakte aardappelen zijn gewoon aardappelen */
+const NEUTRALWORD = new Set(('los losse bio biologisch biologische vers verse net netje stuks voordeel voordeelverpakking voordeelpak grootverpakking klasse hollandse nederlandse ' +
+  'heel hele half halve regulier regular classic original naturel ah albert heijn jumbo plus aldi lidl dirk hoogvliet spar dekamarkt vomar gwoon huismerk beste goede aarde terra').split(' '));
+/* bewerkt of onderdeel van iets anders: hoort bij "vergelijkbare producten", onder het product zelf */
+const PROCESSED = new Set(('friet frietjes frieten frites patat blokjes partjes wedges puree rosti schijfjes plakjes reepjes gesneden geraspt gegrild gegrilde geroosterd geroosterde ' +
+  'gerookt gerookte gebraden gebakken gekookt gekookte gekruid gekruide gemarineerd gemarineerde gepaneerd gefrituurd gedroogd gedroogde ingelegd oven ovenschotel airfryer roerbak ' +
+  'roerbakmix wok wokmix groente groenten groentemix maaltijdpakket verspakket pakket verrijkt plantaardig plantaardige vegan vegetarisch vegetarische flinterdun beleg spray strips ' +
+  'smaakfavoriet pittige kruiden kruidenmix vulling gevuld gevulde burgers nuggets snacks cups glas glazen hapjes gekarameliseerd gekarameliseerde rolletjes schotel salade spread').split(' '));
+/* een ander soort dat dezelfde naam draagt: een zoete aardappel is geen aardappel */
+const OTHERKIND = dict({aardappel: 'zoet zoete', aardappelen: 'zoet zoete', aardappels: 'zoet zoete'});
 /* hoe goed past een productnaam bij de zoekwoorden: null = niet, anders hoe lager hoe beter */
 function searchScore(tokens, name){
   const {words, stems} = nameParts(name);
   let score = 0, last = -1;
-  const asked = new Set();
+  const asked = new Set(), used = new Set();
   for (const t of tokens){
     const st = stemNL(t);
     asked.add(st);
@@ -389,24 +410,34 @@ function searchScore(tokens, name){
       k = words.findIndex((w, i) => (w.length > t.length && w.endsWith(t) && GOODPRE.includes(w.slice(0, w.length - t.length))) ||
         (stems[i].length > st.length && stems[i].endsWith(st) && GOODPRE.includes(stems[i].slice(0, stems[i].length - st.length))) ||
         (w.startsWith(t) && GOODPOST.includes(w.slice(t.length))));
-      tier = 1;
+      tier = 0.5;   /* roomboter is boter, kipfilet is kip: bijna net zo goed als het woord zelf */
     }
     if (k < 0 && st.length >= 4){ k = stems.findIndex(w => w.length > st.length && w.endsWith(st)); tier = 7; }
     if (k < 0 && !EXACTONLY.has(t)){ k = words.findIndex(w => w.startsWith(t) || (st.length >= 4 && w.startsWith(st))); tier = 4; }
     if (k < 0) return null;
     /* "0% suiker", "zonder suiker": juist niet wat je zoekt */
     if (k > 0 && ['0','geen','zonder'].includes(words[k - 1])) tier += 8;
-    score += tier;
+    score += tier; used.add(k);
     last = Math.max(last, k);
   }
   /* wat er na het zoekwoord staat of eromheen zegt iets over het soort product */
   const core = words.filter(w => w.length > 1 && !/\d/.test(w) && !UNITWORDS.has(w));
   if (words.some(w => otherType(w, asked))) score += 6;
   if (words.some(w => FLAVOUR.has(w))) score += 3;
-  score += Math.max(0, core.length - tokens.length) * 0.3;   /* hoe minder extra woorden hoe beter */
+  /* hoe minder extra woorden hoe beter; neutrale woorden tellen bijna niet, een bewerking of tweede product juist wel */
+  let changed = false;
+  words.forEach((w, i) => {
+    if (used.has(i) || asked.has(stems[i]) || !core.includes(w)) return;
+    if (NEUTRALWORD.has(w)){ score += 0.05; return; }
+    score += 0.3;
+    if (PROCESSED.has(w) || EXTRAFOOD.has(stems[i]) || endsIn(w, stems[i]) || (tokens.length === 1 && (OTHERKIND[tokens[0]] || '').split(' ').includes(w))) changed = true;
+  });
+  if (changed) score += 1.5;
   return score;
 }
 
+/* tot deze score is het echt het gezochte product; daarboven is het een bewerking, een mix of iets anders met hetzelfde woord */
+const BESTMATCH = 1.45;
 /* alle treffers met hun score; producten buiten de afdeling waar het zoekwoord thuishoort zakken
    (melkpopcorn bij melk, ei-salade bij eieren). items: {name, cat}; zonder cat (gewoon assortiment) is de
    afdeling onbekend: dat kost minder dan de verkeerde afdeling, en niets als de naam precies past. Geeft een Map item -> score */
@@ -422,7 +453,7 @@ function searchRank(tokens, items){
   const {out, count} = pass;
   const fixedHome = tokens.length === 1 ? HOMECAT[stemNL(tokens[0])] : null;
   const home = fixedHome || Object.keys(count).sort((a, b) => count[b] - count[a])[0];
-  if (home) out.forEach((v, d) => { if (d.cat !== home) out.set(d, v + (d.cat ? 3 : v > 0 ? 1 : 0)); });
+  if (home) out.forEach((v, d) => { if (d.cat !== home) out.set(d, v + (d.cat ? 3 : v > 0.2 ? 0.3 : 0)); });
   return out;
 }
 function rankPass(tokens, items){

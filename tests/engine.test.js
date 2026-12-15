@@ -8,8 +8,8 @@ const vm = require('vm');
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'engine.js'), 'utf8') +
-  '\nObject.assign(globalThis, {Engine, priceMatrix, plan, advise, lineCost, packsFor, perUnit, betterValue, muchCheaperElsewhere, fairSaving, searchRank, stemNL, storeTotals, sortStoreTotals, guessCats, parseQuery, cleanList, cleanCounts, comparable, Map, estimated, priced, wordForms});', ctx);
-const {Engine, priceMatrix, plan, advise, lineCost, betterValue, muchCheaperElsewhere, fairSaving, searchRank, stemNL, storeTotals, sortStoreTotals, guessCats, parseQuery, cleanList, cleanCounts} = ctx;
+  '\nObject.assign(globalThis, {Engine, priceMatrix, plan, advise, lineCost, packsFor, perUnit, betterValue, muchCheaperElsewhere, fairSaving, searchRank, BESTMATCH, stemNL, storeTotals, sortStoreTotals, guessCats, parseQuery, cleanList, cleanCounts, comparable, Map, estimated, priced, wordForms});', ctx);
+const {Engine, priceMatrix, plan, advise, lineCost, betterValue, muchCheaperElsewhere, fairSaving, searchRank, BESTMATCH, stemNL, storeTotals, sortStoreTotals, guessCats, parseQuery, cleanList, cleanCounts} = ctx;
 /* objecten uit de vm hebben een ander prototype; via JSON vergelijken we alleen de inhoud */
 const plain = x => JSON.parse(JSON.stringify(x));
 const perUnit = c => plain(ctx.perUnit(c));
@@ -719,4 +719,18 @@ test('appels vindt geen aardappelen of sinaasappels; boter geen boterhamworst', 
   assert.strictEqual(m[0][1].price, 179);
   const C = store('C', [['C aardappelen 1 kg', 149, 1, 1000]]);
   assert.strictEqual(basket([C], [{id: 1, q: 'aardappelen 1 kg', qty: 1}]).m[0][0].price, 149);
+});
+
+test('zoeken: eerst het product zelf, dan bewerkt of gemengd', () => {
+  const items = ['Frietjes zoete aardappel', 'Plus Groente zoete aardappel paprika', 'AH Oven & airfryer groente zoete aardappel', 'Zoete aardappelen los',
+    'Bio zoete aardappel', 'Zoete aardappelen', 'Aviko zoete aardappel frites', 'Blokjes zoete aardappel'].map(name => ({name, cat: ''}));
+  const r = searchRank(['zoete', 'aardappel'], items), best = [...r].filter(([, v]) => v <= BESTMATCH).map(([d]) => d.name).sort();
+  assert.deepStrictEqual(plain(best), ['Bio zoete aardappel', 'Zoete aardappelen', 'Zoete aardappelen los']);
+});
+test('zoeken: een zoete aardappel is geen aardappel, roomboter en kipfilet wel boter en kip', () => {
+  const r = searchRank(['aardappel'], [{name: 'Zoete aardappelen', cat: ''}, {name: 'Bio aardappelen', cat: ''}]);
+  assert.ok([...r].find(([d]) => d.name === 'Bio aardappelen')[1] <= BESTMATCH);
+  assert.ok([...r].find(([d]) => d.name === 'Zoete aardappelen')[1] > BESTMATCH);
+  for (const [q, name] of [['boter', 'Lurpak Smeerbaar gezouten roomboter'], ['kip', 'Kipfilet naturel'], ['zalm', 'Verse zalmfilet']])
+    assert.ok(searchRank([q], [{name, cat: ''}]).values().next().value <= BESTMATCH, name);
 });

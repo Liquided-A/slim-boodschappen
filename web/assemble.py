@@ -6,7 +6,7 @@ Gebruik:
 --wrap      maakt er een volledige HTML-pagina van (voor de Android-app en de website).
 config.json zet window.SLIM_CFG in de pagina (alleen de Android-app): adres voor dagelijkse updates enz.
 """
-import sys, json, re, base64, hashlib
+import sys, os, json, re, base64, hashlib
 
 args = sys.argv[1:]
 wrap = '--wrap' in args
@@ -16,9 +16,12 @@ cfg = ''
 if len(args) > 5:
     cfg = 'window.SLIM_CFG = ' + json.dumps(json.load(open(args[5], encoding='utf-8')), ensure_ascii=False) + ';'
 
+# de rekenmodule met de woordenlijst per soort product ervoor (web/soorten.js, gemaakt door kit/leer_soorten.js)
+soorten = open(os.path.join(os.path.dirname(eng), 'soorten.js'), encoding='utf-8').read()
+engine = soorten + '\n' + open(eng, encoding='utf-8').read()
 head = open(css, encoding='utf-8').read()
 page = open(body, encoding='utf-8').read()
-page = page.replace('/*__CFG__*/', cfg).replace('/*__ENGINE__*/', open(eng, encoding='utf-8').read())
+page = page.replace('/*__CFG__*/', cfg).replace('/*__ENGINE__*/', engine)
 raw = open(data, encoding='utf-8').read().strip()
 if not re.fullmatch(r'[A-Za-z0-9+/=]+', raw):
     sys.exit('Fout: het databestand is geen geldige base64')

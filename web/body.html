@@ -485,10 +485,12 @@ function featuredScore(d){
   const save = d.usual > d.price ? d.usual - d.price : 0;
   return 0.6 * Math.min(d.pct || 0, 50) + (FEAT_FOOD.has(d.cat) ? 15 : FEAT_TREAT.has(d.cat) ? 5 : -8) + Math.min(save / 25, 12) - (save < 50 ? 10 : 0);
 }
+const isBest = (found, d) => found.get(d) <= BESTMATCH;
 function sortedDeals(){
   let list = baseFiltered();
   const found = rankMap();
-  if (S.sort === 'top' && found) list.sort((a, b) => (a.upcoming - b.upcoming) || found.get(a) - found.get(b) || a.price - b.price);
+  /* zoeken: eerst het product zelf, dan pas wat erop lijkt; bij een gelijke naam eerst met foto, dan de laagste prijs */
+  if (S.sort === 'top' && found) list.sort((a, b) => (isBest(found, b) - isBest(found, a)) || (a.upcoming - b.upcoming) || found.get(a) - found.get(b) || ((!b.img.none) - (!a.img.none)) || a.price - b.price);
   else if (S.sort === 'top'){
     const sc = new Map(list.map(d => [d, featuredScore(d)]));
     list.sort((a, b) => (a.upcoming - b.upcoming) || ((!b.img.none) - (!a.img.none)) || sc.get(b) - sc.get(a) || a.price - b.price);
@@ -635,7 +637,10 @@ function renderShop(){
   $('h-shop').textContent = S.cat !== 'all' ? (CATLABEL[S.cat] || S.cat) : S.q ? 'Producten' : 'Aanbiedingen';
   const filtered = S.cat !== 'all' || S.fstores.size || S.fdisc || S.fmulti || S.fnow || S.fphoto;
   const none = !enabledStores().length ? 'Je hebt geen winkels aangezet. Kies er minstens één bij Mijn winkels.' : filtered ? 'Niets gevonden met deze filters.' : S.q ? 'Niets gevonden voor "' + esc(S.q) + '".' : '';
-  $('grid').innerHTML = shown.length ? shown.map(d => d.reg ? regCardHtml(d) : cardHtml(d)).join('') :
+  /* bij zoeken: een kopje waar de vergelijkbare producten beginnen, zodat duidelijk is wat precies past */
+  const found = S.sort === 'top' ? rankMap() : null, cut = found ? shown.findIndex(d => !isBest(found, d)) : -1;
+  const divider = cut > 0 ? '<h2 class="gridhead">Vergelijkbare producten</h2>' : '';
+  $('grid').innerHTML = shown.length ? shown.map((d, i) => (i === cut ? divider : '') + (d.reg ? regCardHtml(d) : cardHtml(d))).join('') :
     none ? '<div class="emptybox" style="grid-column:1/-1"><span class="muted">' + none + '</span>' + (filtered ? '<button type="button" class="linkbtn" data-act="clearfilters">Filters wissen</button>' : '') + '</div>' : '';
   $('more').hidden = list.length <= S.show;
   /* nergens gevonden: het mag gewoon op het lijstje, de prijs is dan onbekend */

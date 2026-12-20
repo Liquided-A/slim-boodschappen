@@ -1,2 +1,1 @@
-img/s80.jpg
 img/s81.jpg

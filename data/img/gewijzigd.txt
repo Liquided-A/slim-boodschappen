@@ -1,2 +1,1 @@
-img/s85.jpg
 img/s86.jpg
